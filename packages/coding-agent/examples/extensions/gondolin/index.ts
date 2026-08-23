@@ -20,7 +20,7 @@
  */
 
 import path from "node:path";
-import { RealFSProvider, VM } from "@earendil-works/gondolin";
+import { createHttpHooks, RealFSProvider, ShadowProvider, VM } from "@earendil-works/gondolin";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
 	type BashOperations,
@@ -43,6 +43,7 @@ import {
 	truncateLine,
 	type WriteOperations,
 } from "@earendil-works/pi-coding-agent";
+import { ALLOWED_HTTP_HOSTS, createSafeRegex, sanitizeGuestEnv, shouldShadowWorkspacePath } from "./security.ts";
 
 const GUEST_WORKSPACE = "/workspace";
 const DEFAULT_GREP_LIMIT = 100;
@@ -208,7 +209,7 @@ function createLineMatcher(pattern: string, literal: boolean | undefined, ignore
 		const needle = ignoreCase ? pattern.toLowerCase() : pattern;
 		return (line: string) => (ignoreCase ? line.toLowerCase() : line).includes(needle);
 	}
-	const regex = new RegExp(pattern, ignoreCase ? "i" : undefined);
+	const regex = createSafeRegex(pattern, ignoreCase);
 	return (line: string) => regex.test(line);
 }
 
@@ -312,15 +313,6 @@ async function executeGondolinGrep(
 	};
 }
 
-function sanitizeEnv(env: NodeJS.ProcessEnv | undefined): Record<string, string> | undefined {
-	if (!env) return undefined;
-	const result: Record<string, string> = {};
-	for (const [key, value] of Object.entries(env)) {
-		if (typeof value === "string") result[key] = value;
-	}
-	return result;
-}
-
 function createGondolinBashOps(vm: VM, localCwd: string, shellPath: string): BashOperations {
 	return {
 		exec: async (command, cwd, { onData, signal, timeout, env }) => {
@@ -342,7 +334,7 @@ function createGondolinBashOps(vm: VM, localCwd: string, shellPath: string): Bas
 			try {
 				const proc = vm.exec([shellPath, "-lc", command], {
 					cwd: guestCwd,
-					env: sanitizeEnv(env),
+					env: sanitizeGuestEnv(env),
 					signal: controller.signal,
 					stdout: "pipe",
 					stderr: "pipe",
@@ -378,11 +370,21 @@ export default function (pi: ExtensionAPI) {
 
 	async function startVm(ctx?: ExtensionContext): Promise<VM> {
 		ctx?.ui.setStatus("gondolin", ctx.ui.theme.fg("accent", `Gondolin: starting ${GUEST_WORKSPACE}`));
+		const workspace = new ShadowProvider(new RealFSProvider(localCwd), {
+			shouldShadow: shouldShadowWorkspacePath,
+			writeMode: "deny",
+			denySymlinkBypass: true,
+		});
+		const { httpHooks } = createHttpHooks({
+			allowedHosts: [...ALLOWED_HTTP_HOSTS],
+			blockInternalRanges: true,
+		});
 		const created = await VM.create({
 			sessionLabel: `pi ${path.basename(localCwd)}`,
+			httpHooks,
 			vfs: {
 				mounts: {
-					[GUEST_WORKSPACE]: new RealFSProvider(localCwd),
+					[GUEST_WORKSPACE]: workspace,
 				},
 			},
 		});
@@ -391,9 +393,9 @@ export default function (pi: ExtensionAPI) {
 		vm = created;
 		ctx?.ui.setStatus(
 			"gondolin",
-			ctx.ui.theme.fg("accent", `Gondolin: ${created.id.slice(0, 8)} (${GUEST_WORKSPACE})`),
+			ctx.ui.theme.fg("accent", `Gondolin: ${created.id.slice(0, 8)} (${GUEST_WORKSPACE}, restricted)`),
 		);
-		ctx?.ui.notify(`Gondolin VM ready. ${localCwd} is mounted at ${GUEST_WORKSPACE}.`, "info");
+		ctx?.ui.notify(`Gondolin VM ready. ${GUEST_WORKSPACE} exposes the workspace with secrets shadowed.`, "info");
 		return created;
 	}
 
@@ -408,7 +410,16 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.on("session_start", async (_event, ctx) => {
-		await ensureVm(ctx);
+		try {
+			await ensureVm(ctx);
+		} catch (error) {
+			ctx.ui.notify(
+				`Gondolin failed; shutting down instead of falling back to host tools: ${String(error)}`,
+				"error",
+			);
+			ctx.shutdown();
+			throw error;
+		}
 	});
 
 	pi.on("session_shutdown", async (_event, ctx) => {

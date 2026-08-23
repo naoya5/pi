@@ -1,0 +1,25 @@
+{
+	"name": "@naoya/pi-dev-harness",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"keywords": ["pi-package"],
+	"pi": {
+		"extensions": ["./src/extension.ts"],
+		"skills": ["./skills"],
+		"prompts": ["./prompts"]
+	},
+	"scripts": {
+		"clean": "shx rm -rf dist",
+		"test": "vitest --run --config vitest.config.ts",
+		"check": "tsgo --noEmit -p tsconfig.json",
+		"build": "tsgo --noEmit -p tsconfig.json"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*",
+		"typebox": "*"
+	},
+	"engines": {
+		"node": ">=24.0.0"
+	}
+}
