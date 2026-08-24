@@ -13,10 +13,15 @@ The fork keeps Pi core unchanged. A package extension provides signed lifecycle 
 ```bash
 cd /path/to/this/pi-fork
 npm ci --ignore-scripts
-node scripts/pi-harness.mjs /path/to/product
+chmod +x scripts/devp
+ln -sf "$PWD/scripts/devp" ~/.local/bin/devp
+
+devp /path/to/product
+# or, from a product repository:
+devp
 ```
 
-The launcher runs this checkout's Pi source, not a global binary. It disables ambient extensions, skills, prompts, themes, context files, and session persistence, then loads only:
+`devp` starts the existing `pi` command and adds this checkout's reviewed harness resources. It disables ambient extensions, skills, prompts, themes, context files, and session persistence, then loads only:
 
 - `packages/dev-harness/src/extension.ts`
 - `packages/coding-agent/examples/extensions/subagent/index.ts`

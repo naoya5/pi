@@ -23,7 +23,7 @@ The fork still contains upstream workflows and server/share features that the pr
 
 Failure scenario: a previously installed global/project extension executes on the host before sandboxed tools and reads provider, GitHub, or SSH credentials.
 
-Fix: `scripts/pi-harness.mjs` disables ambient extensions, skills, prompts, themes, context files, and sessions. It loads only canonical resources from this checkout. Caller-provided resource/system-prompt flags are rejected. The launcher runs this fork's source, not a global `pi`.
+Fix: `scripts/pi-harness.mjs` disables ambient extensions, skills, prompts, themes, context files, and sessions. It starts the existing `pi` binary but loads only canonical harness resources from this checkout. Caller-provided resource/system-prompt flags are rejected, and missing `pi` fails before launch.
 
 Verification: real TUI startup listed only `product-harness`, six package prompts, and the three explicit extensions.
 
