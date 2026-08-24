@@ -7,7 +7,7 @@
 		"clean": "echo 'nothing to clean'",
 		"build": "tsgo --noEmit -p tsconfig.json",
 		"check": "tsgo --noEmit -p tsconfig.json",
-		"test": "node --test test/*.test.ts"
+		"test": "node --test test/*.node-test.mjs"
 	},
 	"pi": {
 		"extensions": [

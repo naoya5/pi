@@ -6,5 +6,5 @@
 		"moduleResolution": "NodeNext",
 		"types": ["node"]
 	},
-	"include": ["index.ts", "security.ts", "test/**/*.ts"]
+	"include": ["index.ts", "security.ts"]
 }
