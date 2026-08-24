@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+script=$0
+while [ -L "$script" ]; do
+	target=$(readlink "$script")
+	case "$target" in
+		/*) script=$target ;;
+		*) script=$(dirname "$script")/$target ;;
+	esac
+done
+root=$(CDPATH='' cd -- "$(dirname "$script")/.." && pwd)
+pi_bin=$(command -v pi)
+node_bin=$(dirname "$pi_bin")/node
+if [ ! -x "$node_bin" ]; then
+	printf 'devp: node next to pi is missing: %s\n' "$node_bin" >&2
+	exit 1
+fi
+exec "$node_bin" "$root/scripts/pi-harness.mjs" "$@"

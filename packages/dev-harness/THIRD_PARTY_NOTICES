@@ -1,0 +1,7 @@
+Pi Production Development Harness includes no copied pstack code.
+
+Its verification and workflow design was informed by pstack 0.14.0, Copyright (c) 2026 Lauren Tan, licensed under the MIT License. The following independently reimplemented ideas were retained: prove the real surface, sequence verifiable units, separate shared mutable state before serializing it, parse boundaries once, make illegal states unrepresentable, make operations idempotent, fix root causes, and transfer lessons into structure.
+
+The pstack plugin, scripts, model aliases, Claude/Cursor agents, global rules, Graphite workflows, cloud workers, transcript access, automatic merge behavior, and runtime dependency bootstrap are not included.
+
+Gondolin is provided by @earendil-works under Apache-2.0 and remains an exact dependency of the existing Pi Gondolin example. See its distributed package license for terms.

@@ -1,0 +1,12 @@
+name: Pi Production Harness Quality
+
+description: Runs the exact argv quality gates approved in .harness/project.json
+
+runs:
+  using: composite
+  steps:
+    - name: Run approved harness gates
+      shell: bash
+      env:
+        HARNESS_ACTION_PATH: ${{ github.action_path }}
+      run: node "$HARNESS_ACTION_PATH/src/cli.ts" ci "$GITHUB_WORKSPACE"

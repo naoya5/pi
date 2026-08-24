@@ -5,6 +5,7 @@ import { join } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let resolvedBranch = "main";
+let resolveNextExec: (() => void) | undefined;
 
 vi.mock("child_process", () => ({
 	execFile: vi.fn(
@@ -14,6 +15,8 @@ vi.mock("child_process", () => ({
 			_options: unknown,
 			callback: (error: Error | null, stdout: string, stderr: string) => void,
 		) => {
+			resolveNextExec?.();
+			resolveNextExec = undefined;
 			if (args[1] === "symbolic-ref") {
 				setTimeout(
 					() =>
@@ -76,15 +79,10 @@ function createReftableWorktree(tempDir: string): WorktreeFixture {
 
 	return { worktreeDir, reftableDir };
 }
-
-async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<void> {
-	const startedAt = Date.now();
-	while (!condition()) {
-		if (Date.now() - startedAt > timeoutMs) {
-			throw new Error("Timed out waiting for condition");
-		}
-		await new Promise((resolve) => setTimeout(resolve, 10));
-	}
+function nextExec(): Promise<void> {
+	return new Promise((resolve) => {
+		resolveNextExec = resolve;
+	});
 }
 
 describe("FooterDataProvider reftable branch detection", () => {
@@ -178,8 +176,9 @@ describe("FooterDataProvider reftable branch detection", () => {
 			const onBranchChange = vi.fn();
 			provider.onBranchChange(onBranchChange);
 
+			const refreshed = nextExec();
 			writeFileSync(join(reftableDir, "tables.list"), "1\n");
-			await waitFor(() => vi.mocked(execFile).mock.calls.length === 1);
+			await refreshed;
 
 			expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
 			expect(vi.mocked(spawnSync)).not.toHaveBeenCalled();
@@ -199,10 +198,11 @@ describe("FooterDataProvider reftable branch detection", () => {
 			expect(provider.getGitBranch()).toBe("main");
 			vi.mocked(execFile).mockClear();
 
+			const refreshed = nextExec();
 			writeFileSync(join(reftableDir, "tables.list"), "1\n");
 			writeFileSync(join(reftableDir, "tables.list"), "2\n");
 			writeFileSync(join(reftableDir, "tables.list"), "3\n");
-			await waitFor(() => vi.mocked(execFile).mock.calls.length === 1);
+			await refreshed;
 			await new Promise((resolve) => setTimeout(resolve, 650));
 
 			expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
@@ -220,11 +220,15 @@ describe("FooterDataProvider reftable branch detection", () => {
 			expect(provider.getGitBranch()).toBe("main");
 			resolvedBranch = "foo";
 			const onBranchChange = vi.fn();
-			provider.onBranchChange(onBranchChange);
+			const branchChanged = new Promise<void>((resolve) => {
+				provider.onBranchChange(() => {
+					onBranchChange();
+					resolve();
+				});
+			});
 
 			writeFileSync(join(reftableDir, "tables.list"), "1\n");
-			await waitFor(() => vi.mocked(execFile).mock.calls.length === 1);
-			await waitFor(() => provider.getGitBranch() === "foo");
+			await branchChanged;
 
 			expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
 			expect(provider.getGitBranch()).toBe("foo");
