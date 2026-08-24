@@ -606,6 +606,7 @@ export async function changedPaths(root: string, config: ProjectConfig): Promise
 		try {
 			base = execFileSync("git", ["-C", canonicalRoot, "merge-base", "HEAD", candidate], {
 				encoding: "utf8",
+				stdio: ["ignore", "pipe", "pipe"],
 			}).trim();
 			break;
 		} catch {}

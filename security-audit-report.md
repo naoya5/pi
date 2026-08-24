@@ -94,7 +94,7 @@ Zizmor still reports cache-poisoning heuristics on the tag/manual release workfl
 - `npm run check`: formatter, lint with warnings-as-errors, pinned dependency checks, TypeScript, shrinkwrap/install-lock consistency, browser smoke - PASS.
 - `./test.sh`: isolated environment, no API keys - PASS across all workspaces.
 - Harness tests: 15 PASS; Gondolin policy tests: 4 PASS; subagent isolation tests: 2 PASS.
-- Real TUI and model-driven E2E: fork source launched in Gondolin; Luna initialized a product and signed run, human TUI approval worked, CLI lint/test/audit gates passed, lifecycle reached independent review, and self-review was rejected. Three isolated evaluators recorded test/security PASS and quality FAIL for a real plan-artifact inconsistency; the harness was then changed to generate and revalidate the canonical plan artifact.
+- Real TUI and model-driven E2E: fork source launched in Gondolin; Luna initialized a product and signed run, human TUI approval worked, CLI lint/test/audit gates passed, lifecycle reached independent review, and self-review was rejected. Three isolated evaluators recorded test/security PASS and quality FAIL for a real plan-artifact inconsistency. After remediation, a second signed run had `set_plan` materialize every dependency, scope, and criterion in the canonical artifact and reached `reviewing` with current proof.
 - Semgrep Community rules: 247 rules over 30 changed integration files - 0 findings after remediation.
 - OSV Scanner: 7 lockfiles - 0 findings after remediation.
 - gitleaks 8.30.1: 11 pre-existing fixture/identifier findings in history, 0 in changed harness files; values redacted.
