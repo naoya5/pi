@@ -83,17 +83,16 @@ The upstream Unix server authenticates by socket permissions and can list/attach
 
 Normal Pi sessions can contain prompts, tool arguments/results, cwd, source, and secrets. `/share` can upload them. The production launcher uses `--no-session`, disables ambient share extensions, and treats signed run state as the resume source. Do not enable session sharing in this profile.
 
-### Existing release workflow cache warnings - Low confidence
+### Existing release/workflow scanner heuristics - Low confidence
 
-Zizmor still reports cache-poisoning heuristics on the tag/manual release workflow and flags its exact-pinned npm bootstrap as ad-hoc installation. Bun and automatic npm caches were disabled in artifact-producing jobs. Remaining setup steps use pinned action commits and trusted refs; no untrusted PR code reaches publishing credentials. Reassess if release triggers or artifact provenance change.
-
-`pull_request_target` in `pr-gate.yml` and `workflow_run` in `publish-model-catalog.yml` remain heuristic warnings. Manual review confirmed that PR Gate does not checkout/execute PR code, and model publishing accepts only successful `main` CI or explicit trusted invocations with pinned checkout refs.
+Zizmor's final offline pass reports one exact-pinned `npm@11.16.0` bootstrap outside the lockfile plus the `pull_request_target` trigger in `pr-gate.yml` and `workflow_run` trigger in `publish-model-catalog.yml`. Bun and automatic npm caches were disabled in artifact-producing jobs. The npm bootstrap disables lifecycle scripts and runs only on trusted release refs. Manual review confirmed that PR Gate does not checkout or execute PR code, and model publishing accepts only successful `main` CI or explicit trusted invocations with pinned checkout refs. Reassess if release triggers, npm trusted-publishing requirements, or artifact provenance change.
 
 ## Automated evidence
 
 - `npm run check`: formatter, lint with warnings-as-errors, pinned dependency checks, TypeScript, shrinkwrap/install-lock consistency, browser smoke - PASS.
 - `./test.sh`: isolated environment, no API keys - PASS across all workspaces.
 - Harness tests: 15 PASS; Gondolin policy tests: 4 PASS; subagent isolation tests: 2 PASS.
+- Footer watcher integration test: event-driven refresh synchronization passed 10/10 focused runs and the subsequent full workspace suite; the nested Gondolin node:test file no longer enters Vitest discovery.
 - Real TUI and model-driven E2E: fork source launched in Gondolin; Luna initialized a product and signed run, human TUI approval worked, CLI lint/test/audit gates passed, lifecycle reached independent review, and self-review was rejected. Three isolated evaluators recorded test/security PASS and quality FAIL for a real plan-artifact inconsistency. After remediation, a second signed run had `set_plan` materialize every dependency, scope, and criterion in the canonical artifact and reached `reviewing` with current proof.
 - Semgrep Community rules: 247 rules over 30 changed integration files - 0 findings after remediation.
 - OSV Scanner: 7 lockfiles - 0 findings after remediation.
