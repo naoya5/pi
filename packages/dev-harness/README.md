@@ -62,6 +62,9 @@ The harness never merges.
 
 Project agents are pinned to current OpenCode Zen free model IDs:
 
+Before the first delegated run, authenticate the Pi `opencode` provider with `/login` and select OpenCode Zen. `/harness-doctor` fails when any pinned free model is missing or unauthenticated.
+
+
 | Role | Model |
 |---|---|
 | architect, reviewer | `opencode/x-preview-f-free` |

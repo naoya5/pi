@@ -23,7 +23,7 @@ The repository is the system of record. Chat history is not. Start every task wi
 3. Call `start_run` with observable acceptance criteria.
 4. Write the product specification outside protected paths. Include users, boundaries, data model, failure behavior, security, operations, migration, rollback, and verification surfaces. Call `set_spec`.
 5. Stop for `/harness-approve <run>`. The signed approval is bound to the current config digest.
-6. Use the `architect` project agent to challenge the design. Write an acyclic plan with acceptance and write scopes, then call `set_plan`.
+6. Use the `architect` project agent to challenge the design. Call `set_plan` with an acyclic DAG, acceptance, write scopes, and a new artifact path. `set_plan` writes the canonical plan artifact; do not pre-create or hand-edit it.
 7. Transition to `implementing`. Execute ready DAG units in waves with `builder`; each builder claims and completes one unit. Run blocking prerequisites before fan-out.
 8. Transition to `verifying`. Dispatch `verifier`, `reviewer`, and `security` in parallel with `agentScope: "project"`. Each must inspect the current fingerprint and record evidence or FAIL.
 9. Transition to `reviewing`. Resolve every FAIL by returning to implementation; all earlier proofs and reviews become stale.
